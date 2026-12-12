@@ -532,18 +532,22 @@
         ];
 
         let mockPosts = [];
+        let postsLoadFailed = false; // 불러오기에 실패하면 저장을 막아 기존 글을 보호
         let availableImagesForThumbnail = []; // 썸네일 후보 이미지 목록
         let selectedThumbnailUrl = '';     // 현재 선택된 썸네일 주소
 
         async function loadPosts() {
             try {
-                const response = await fetch('/api/posts');
+                const response = await fetch('/api/posts?t=' + Date.now(), { cache: 'no-store' });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
                 mockPosts = await response.json();
+                postsLoadFailed = false;
                 if (!mockPosts || mockPosts.length === 0) {
                     mockPosts = DEFAULT_POSTS;
                 }
             } catch (e) {
                 console.error("데이터 불러오기 실패:", e);
+                postsLoadFailed = true;
                 mockPosts = DEFAULT_POSTS;
             }
             renderHomePosts();
@@ -555,6 +559,10 @@
 
         // 저장 결과를 실제로 확인합니다. (서버가 거절하면 false)
         async function savePosts() {
+            if (postsLoadFailed) {
+                alert("글 목록을 서버에서 불러오지 못한 상태라 저장을 막았습니다.\n(기존 글이 지워지는 것을 막기 위해서예요)\n새로고침 후 다시 시도해 주세요.");
+                return false;
+            }
             try {
                 const res = await fetch('/api/posts', {
                     method: 'POST',
