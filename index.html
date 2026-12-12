@@ -529,15 +529,86 @@
             }
         }
 
+        // 저장 결과를 실제로 확인합니다. (서버가 거절하면 false)
         async function savePosts() {
             try {
-                await fetch('/api/posts', {
+                const res = await fetch('/api/posts', {
                     method: 'POST',
                     body: JSON.stringify(mockPosts)
                 });
+                if (!res.ok) {
+                    const msg = await res.text().catch(() => '');
+                    alert("서버 저장에 실패했습니다. 새로고침하면 방금 작업이 사라집니다.\n\n" + msg.slice(0, 200));
+                    return false;
+                }
+                return true;
             } catch (e) {
                 alert("저장에 실패했습니다. 인터넷 연결을 확인해주세요.");
+                return false;
             }
+        }
+
+        // --- 사진 처리: 줄여서(최대 1600px, JPEG) 따로 업로드하고 주소만 글에 넣습니다 ---
+        function loadImageEl(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = src;
+            });
+        }
+
+        async function shrinkToBlob(src, maxSize = 1600, quality = 0.82) {
+            const img = await loadImageEl(src);
+            let w = img.naturalWidth, h = img.naturalHeight;
+            const scale = Math.min(1, maxSize / Math.max(w, h));
+            w = Math.round(w * scale); h = Math.round(h * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        }
+
+        async function uploadImageBlob(blob) {
+            const res = await fetch('/api/img', {
+                method: 'POST',
+                headers: { 'Content-Type': blob.type || 'image/jpeg' },
+                body: blob
+            });
+            if (!res.ok) throw new Error(await res.text());
+            const data = await res.json();
+            return data.url;
+        }
+
+        // 예전 글 안에 통째로 들어 있던 사진(base64)을 분리해서 저장 공간을 비웁니다.
+        async function migrateInlineImages() {
+            const dataUrlRe = /data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+\/=]+/g;
+            const cache = new Map();
+            let changed = 0;
+            async function convert(dataUrl) {
+                if (cache.has(dataUrl)) return cache.get(dataUrl);
+                const blob = await shrinkToBlob(dataUrl);
+                const url = await uploadImageBlob(blob);
+                cache.set(dataUrl, url);
+                changed++;
+                return url;
+            }
+            for (const post of mockPosts) {
+                if (typeof post.image === 'string' && post.image.startsWith('data:image')) {
+                    post.image = await convert(post.image);
+                }
+                if (typeof post.content === 'string') {
+                    const found = post.content.match(dataUrlRe) || [];
+                    for (const d of [...new Set(found)]) {
+                        const url = await convert(d);
+                        post.content = post.content.split(d).join(url);
+                    }
+                }
+            }
+            return changed;
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -657,6 +728,16 @@
             if(pw === 'wndus1!') {
                 updateAdminUI(true); 
                 document.getElementById('loginPw').value = '';
+                // 예전 방식(사진 통째 저장)의 글이 있으면 자동으로 정리
+                const hasInline = JSON.stringify(mockPosts).includes('data:image');
+                if (hasInline && confirm('예전 글의 사진을 가볍게 정리해야 새 글이 저장됩니다. 지금 정리할까요? (1~2분 걸릴 수 있어요. 창을 닫지 마세요)')) {
+                    migrateInlineImages().then(async (n) => {
+                        if (n === 0) return;
+                        const ok = await savePosts();
+                        if (ok) alert('사진 ' + n + '장 정리 완료! 이제 새 글을 발행할 수 있습니다.');
+                        renderAdminPosts(); renderHomePosts(); renderPortfolioPage();
+                    }).catch(err => alert('사진 정리 중 오류: ' + err.message));
+                }
             } else {
                 alert('비밀번호가 일치하지 않습니다.');
             }
@@ -689,14 +770,14 @@
 
         let editingPostId = null;
 
-        function deletePost(id) {
+        async function deletePost(id) {
             if(confirm('정말 이 시공 사례를 삭제하시겠습니까?')) {
                 mockPosts = mockPosts.filter(p => p.id !== id);
-                savePosts();
+                const ok = await savePosts();
                 renderAdminPosts();
                 renderHomePosts();
                 renderPortfolioPage();
-                alert('삭제가 완료되었습니다.');
+                if (ok) alert('삭제가 완료되었습니다.');
             }
         }
 
@@ -820,15 +901,22 @@
 
             let gridHtml = '<div class="post-image-grid">';
             
-            for (let i = 0; i < files.length; i++) {
-                const file = files[i];
-                const reader = new FileReader();
-                const base64 = await new Promise(resolve => {
-                    reader.onload = e => resolve(e.target.result);
-                    reader.readAsDataURL(file);
-                });
-                gridHtml += `<img src="${base64}" alt="시공사진 ${i+1}">`;
+            const btn = document.getElementById('insertMultiImageBtn');
+            const oldLabel = btn.textContent;
+            btn.disabled = true; btn.textContent = '사진 올리는 중...';
+            try {
+                for (let i = 0; i < files.length; i++) {
+                    const objectUrl = URL.createObjectURL(files[i]);
+                    const blob = await shrinkToBlob(objectUrl);
+                    URL.revokeObjectURL(objectUrl);
+                    const url = await uploadImageBlob(blob);
+                    gridHtml += `<img src="${url}" alt="시공사진 ${i+1}">`;
+                }
+            } catch (err) {
+                btn.disabled = false; btn.textContent = oldLabel;
+                return alert('사진 업로드에 실패했습니다: ' + err.message);
             }
+            btn.disabled = false; btn.textContent = oldLabel;
             gridHtml += '</div><p><br></p>';
 
             const range = quill.getSelection(true);
@@ -840,7 +928,7 @@
         });
 
         // 폼 제출 처리 (신규 작성 및 수정)
-        document.getElementById('writeForm').addEventListener('submit', (e) => {
+        document.getElementById('writeForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             
             if(!selectedThumbnailUrl) {
@@ -858,11 +946,12 @@
                         image: selectedThumbnailUrl, // 선택한 썸네일 반영
                         content: quill.root.innerHTML,
                     };
-                    alert('성공적으로 수정되었습니다!');
+                    
                 }
             } else {
+                var newPostId = Date.now().toString();
                 mockPosts.unshift({
-                    id: Date.now().toString(),
+                    id: newPostId,
                     category: document.getElementById('postCategory').value,
                     title: document.getElementById('postTitle').value,
                     summary: document.getElementById('postSummary').value,
@@ -870,10 +959,15 @@
                     content: quill.root.innerHTML,
                     date: Date.now()
                 });
-                alert('새로운 시공 사례가 성공적으로 발행되었습니다!');
+                
             }
             
-            savePosts();
+            const ok = await savePosts();
+            if (!ok) {
+                if (!editingPostId) mockPosts = mockPosts.filter(p => p.id !== newPostId);
+                return; // 실패하면 작성 내용을 지우지 않고 그대로 둡니다
+            }
+            alert(editingPostId ? '성공적으로 수정되었습니다!' : '새로운 시공 사례가 성공적으로 발행되었습니다!');
             resetForm();
             renderAdminPosts();
             renderHomePosts();
