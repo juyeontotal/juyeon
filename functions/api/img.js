@@ -1,8 +1,28 @@
 // 사진을 글 데이터와 분리해서 하나씩 따로 저장/조회합니다.
-// 업로드: POST /api/img  (본문 = 사진 파일)  → { url: "/api/img?id=..." }
-// 조회:  GET  /api/img?id=...
+// 업로드: POST /api/img  (관리자만, 본문 = 사진 파일)  → { url: "/api/img?id=..." }
+// 조회:  GET  /api/img?id=...  (누구나)
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return new Uint8Array(buf);
+}
+
+async function isAdmin(context) {
+  const expected = context.env.ADMIN_PASSWORD;
+  if (!expected) return false;
+  let given = context.request.headers.get("X-Admin-Password") || "";
+  try { given = decodeURIComponent(given); } catch { return false; }
+  const a = await sha256(given);
+  const b = await sha256(expected);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
 
 export async function onRequestPost(context) {
+  if (!(await isAdmin(context))) {
+    return new Response("UNAUTHORIZED: 관리자 로그인이 필요합니다.", { status: 401 });
+  }
   try {
     const type = context.request.headers.get("Content-Type") || "image/jpeg";
     if (!type.startsWith("image/")) {
