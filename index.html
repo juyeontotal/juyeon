@@ -535,6 +535,11 @@
         let postsLoadFailed = false; // 불러오기에 실패하면 저장을 막아 기존 글을 보호
         let availableImagesForThumbnail = []; // 썸네일 후보 이미지 목록
         let selectedThumbnailUrl = '';     // 현재 선택된 썸네일 주소
+        let adminPw = '';                  // 로그인한 동안만 기억(새로고침하면 다시 로그인)
+
+        function authHeaders(extra = {}) {
+            return { ...extra, 'X-Admin-Password': encodeURIComponent(adminPw) };
+        }
 
         async function loadPosts() {
             try {
@@ -575,8 +580,13 @@
             try {
                 const res = await fetch('/api/posts', {
                     method: 'POST',
+                    headers: authHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify(mockPosts)
                 });
+                if (res.status === 401) {
+                    alert("관리자 인증이 풀렸습니다. 작성 중인 본문을 복사해 두고, 새로고침 후 다시 로그인해 주세요.");
+                    return false;
+                }
                 if (!res.ok) {
                     const msg = await res.text().catch(() => '');
                     alert("서버 저장에 실패했습니다. 새로고침하면 방금 작업이 사라집니다.\n\n" + msg.slice(0, 200));
@@ -616,7 +626,7 @@
         async function uploadImageBlob(blob) {
             const res = await fetch('/api/img', {
                 method: 'POST',
-                headers: { 'Content-Type': blob.type || 'image/jpeg' },
+                headers: authHeaders({ 'Content-Type': blob.type || 'image/jpeg' }),
                 body: blob
             });
             if (!res.ok) throw new Error(await res.text());
@@ -764,10 +774,25 @@
             if(isLoggedIn) renderAdminPosts();
         }
 
-        document.getElementById('btnLogin').addEventListener('click', () => { 
+        document.getElementById('btnLogin').addEventListener('click', async () => {
             const pw = document.getElementById('loginPw').value;
-            if(pw === 'wndus1!') {
-                updateAdminUI(true); 
+            if (!pw) return alert('비밀번호를 입력해 주세요.');
+            const loginBtn = document.getElementById('btnLogin');
+            loginBtn.disabled = true;
+            let res;
+            try {
+                res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'X-Admin-Password': encodeURIComponent(pw) }
+                });
+            } catch (e) {
+                loginBtn.disabled = false;
+                return alert('로그인 확인에 실패했습니다. 인터넷 연결을 확인해 주세요.');
+            }
+            loginBtn.disabled = false;
+            if (res.ok) {
+                adminPw = pw;
+                updateAdminUI(true);
                 document.getElementById('loginPw').value = '';
                 // 예전 방식(사진 통째 저장)의 글이 있으면 자동으로 정리
                 const hasInline = JSON.stringify(mockPosts).includes('data:image');
@@ -779,12 +804,14 @@
                         renderAdminPosts(); renderHomePosts(); renderPortfolioPage();
                     }).catch(err => alert('사진 정리 중 오류: ' + err.message));
                 }
-            } else {
+            } else if (res.status === 401) {
                 alert('비밀번호가 일치하지 않습니다.');
+            } else {
+                alert('로그인 설정 오류입니다: ' + (await res.text().catch(() => '')).slice(0, 200));
             }
         });
-        
-        document.getElementById('btnLogout').addEventListener('click', () => updateAdminUI(false));
+
+        document.getElementById('btnLogout').addEventListener('click', () => { adminPw = ''; updateAdminUI(false); });
 
         function renderAdminPosts() {
             const list = document.getElementById('adminPostList');
