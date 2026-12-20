@@ -33,6 +33,7 @@
     }
     </script>
     
+    <script>document.documentElement.classList.add('js')</script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome -->
@@ -64,11 +65,14 @@
     </script>
     <style>
         body { font-family: 'Noto Sans KR', sans-serif; color: #333; scroll-behavior: smooth; }
-        .bg-hero {
+        .bg-hero { position: relative; overflow: hidden; background: #222; }
+        .bg-hero::before {
+            content: ''; position: absolute; inset: 0;
             background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.7)), url('https://images.unsplash.com/photo-1560448205-4d9b3e6bb6db?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80');
-            background-size: cover;
-            background-position: center;
+            background-size: cover; background-position: center;
+            animation: kenburns 26s ease-in-out infinite alternate;
         }
+        main { overflow-x: clip; }
         .page { display: none; }
         .page.active { display: block; animation: fadeIn 0.4s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -87,20 +91,88 @@
         .ql-editor img { cursor: pointer; transition: opacity 0.2s; }
         .ql-editor img:hover { opacity: 0.8; outline: 2px solid #ef4444; }
 
-        .blog-content h1 { font-size: 1.8em; font-weight: bold; margin-bottom: 0.5em; }
-        .blog-content h2 { font-size: 1.5em; font-weight: bold; margin-bottom: 0.5em; }
+        .blog-content h1 { font-size: 1.8em; font-weight: bold; margin-bottom: 0.5em; line-height: 1.35; }
+        .blog-content h2 { font-size: 1.5em; font-weight: bold; margin-bottom: 0.5em; line-height: 1.4; }
+        .blog-content h3 { line-height: 1.4; }
         .blog-content p { margin-bottom: 1em; line-height: 1.8; }
         .blog-content img { max-width: 100%; height: auto; border-radius: 8px; margin: 1em 0; }
 
         /* 본문 다중 사진(최대 3장) 무조건 한 줄에 가로 3장 나란히 배열하는 스타일 */
         .post-image-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 1.5em 0; }
         .post-image-grid img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 8px; margin: 0 !important; }
+
+        /* ================= 효과 & 애니메이션 ================= */
+        /* 스크롤 하면 부드럽게 등장 */
+        .js .reveal { opacity: 0; }
+        .js .reveal.in { opacity: 1; animation: revealUp .85s cubic-bezier(.2,.7,.2,1) var(--d, 0s) backwards; }
+        .js .reveal-left.in { animation-name: revealLeft; }
+        .js .reveal-right.in { animation-name: revealRight; }
+        .js .reveal-zoom.in { animation-name: revealZoom; }
+        @keyframes revealUp    { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+        @keyframes revealLeft  { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+        @keyframes revealRight { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
+        @keyframes revealZoom  { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+
+        /* 첫 화면 순차 등장 */
+        .hero-in { opacity: 0; animation: revealUp 1s cubic-bezier(.2,.7,.2,1) var(--d, 0s) forwards; }
+        @keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
+
+        /* 글자 위로 빛이 지나가는 효과 */
+        .shimmer-text {
+            background: linear-gradient(100deg, #fff 20%, #f0dcb4 40%, #fff 60%);
+            background-size: 220% auto; -webkit-background-clip: text; background-clip: text;
+            color: transparent; -webkit-text-fill-color: transparent;
+            animation: shine 4.5s linear infinite;
+        }
+        @keyframes shine { to { background-position: -220% center; } }
+
+        /* 버튼: 빛 스윽 + 맥박 */
+        .btn-shine { position: relative; overflow: hidden; }
+        .btn-shine::before {
+            content: ''; position: absolute; top: 0; left: -80%; width: 50%; height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255,255,255,.5), transparent);
+            transform: skewX(-20deg); animation: sweep 3.6s ease-in-out infinite; pointer-events: none;
+        }
+        @keyframes sweep { 0% { left: -80%; } 55%, 100% { left: 140%; } }
+        .pulse-ring::after {
+            content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+            animation: pulseRing 2.4s ease-out infinite;
+        }
+        @keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(139,115,85,.55); } 70%, 100% { box-shadow: 0 0 0 16px rgba(139,115,85,0); } }
+        .pulse-ring-white::after { animation-name: pulseRingWhite; }
+        @keyframes pulseRingWhite { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.6); } 70%, 100% { box-shadow: 0 0 0 16px rgba(255,255,255,0); } }
+
+        /* 둥둥 떠다니는 아이콘 */
+        .float-slow { animation: floaty 6s ease-in-out infinite; }
+        @keyframes floaty { 0%, 100% { transform: translateY(0) rotate(-12deg); } 50% { transform: translateY(-16px) rotate(-8deg); } }
+
+        /* 흐르는 키워드 띠 */
+        .marquee { overflow: hidden; white-space: nowrap; }
+        .marquee-track { display: inline-flex; animation: marquee 32s linear infinite; }
+        .marquee:hover .marquee-track { animation-play-state: paused; }
+        .marquee-group { display: inline-flex; flex-shrink: 0; align-items: center; gap: 3rem; padding-right: 3rem; }
+        @keyframes marquee { to { transform: translateX(-50%); } }
+
+        /* 스크롤 진행 막대 */
+        #scroll-progress { position: fixed; top: 0; left: 0; height: 4px; width: 0; z-index: 60;
+            background: linear-gradient(90deg, #8B7355, #1E3A8A); transition: width .1s linear; }
+
+        /* 카드 떠오름 */
+        .lift { transition: transform .35s ease, box-shadow .35s ease; }
+        .lift:hover { transform: translateY(-8px); box-shadow: 0 20px 40px -12px rgba(0,0,0,.18); }
+
+        /* 모션을 줄이고 싶은 사용자 설정 존중 */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+            .js .reveal, .hero-in { opacity: 1; }
+        }
     </style>
 </head>
 <body class="bg-gray-50 flex flex-col min-h-screen pt-20">
+    <div id="scroll-progress"></div>
 
     <!-- Header -->
-    <header class="bg-white shadow-sm fixed top-0 w-full z-50 h-20 flex items-center">
+    <header class="bg-white shadow-sm fixed top-0 w-full z-50 h-20 flex items-center transition-shadow duration-300">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex justify-between items-center">
             <div class="flex-shrink-0 cursor-pointer" onclick="navigate('home')">
                 <h1 class="text-2xl font-black text-brand tracking-tight flex items-center gap-2">
@@ -115,7 +187,7 @@
                 <a href="https://map.naver.com/p/entry/place/1952723856?placePath=%252Fhome%253Fentry%253Dplt&searchType=place&lng=126.8651766&lat=37.3333500" target="_blank" class="text-gray-700 hover:text-brand font-medium transition">오시는 길</a>
                 <a href="#" onclick="navigate('admin')" class="text-gray-400 hover:text-brand text-sm"><i class="fas fa-lock"></i> 관리자</a>
                 <!-- Header CTA -->
-                <a href="tel:010-3704-3648" class="bg-brand text-white px-5 py-2.5 rounded-full font-bold hover:bg-[#735e45] transition shadow-md flex items-center">
+                <a href="tel:010-3704-3648" class="relative pulse-ring bg-brand text-white px-5 py-2.5 rounded-full font-bold hover:bg-[#735e45] transition shadow-md flex items-center">
                     <i class="fas fa-phone-alt mr-2"></i>무료 상담
                 </a>
             </nav>
@@ -142,34 +214,45 @@
             <!-- Hero -->
             <section class="bg-hero min-h-[650px] flex items-center relative">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full py-20 text-center md:text-left">
-                    <span class="inline-block py-1 px-3 rounded-full bg-white/20 text-white backdrop-blur-sm text-sm font-bold mb-4 border border-white/30">
+                    <span class="hero-in inline-block py-1 px-3 rounded-full bg-white/20 text-white backdrop-blur-sm text-sm font-bold mb-4 border border-white/30" style="--d:.1s">
                         직접 견적, 직접 시공하는 도배 전문팀
                     </span>
-                    <h2 class="text-4xl md:text-6xl font-black text-white mb-6 leading-[1.3] break-keep">
+                    <h2 class="hero-in text-4xl md:text-6xl font-black text-white mb-6 leading-[1.3] break-keep" style="--d:.3s">
                         도배의 바른 기준,<br>
-                        주연토탈인테리어
+                        <span class="shimmer-text">주연토탈인테리어</span>
                     </h2>
-                    <p class="text-lg md:text-xl text-gray-200 mb-10 font-light break-keep max-w-2xl">
+                    <p class="hero-in text-lg md:text-xl text-gray-200 mb-10 font-light break-keep max-w-2xl" style="--d:.55s">
                         <strong class="font-bold text-white">주연토탈인테리어입니다.</strong><br>
                         외주 없이 100% 직접 견적, 직접 시공합니다.
                     </p>
                     
-                    <div class="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
-                        <a href="http://talk.naver.com/w40v97?frm=mnmb&frm=nmb_detail" target="_blank" class="bg-naver text-white px-8 py-4 rounded-xl text-lg font-bold hover:bg-[#02b350] transition shadow-xl flex items-center justify-center">
+                    <div class="hero-in flex flex-col sm:flex-row gap-4 justify-center md:justify-start" style="--d:.8s">
+                        <a href="http://talk.naver.com/w40v97?frm=mnmb&frm=nmb_detail" target="_blank" class="btn-shine bg-naver text-white px-8 py-4 rounded-xl text-lg font-bold hover:bg-[#02b350] hover:-translate-y-1 transition shadow-xl flex items-center justify-center">
                             온라인 1:1 상담 <i class="fas fa-comment-dots ml-2"></i>
                         </a>
-                        <a href="tel:010-3704-3648" class="bg-white text-gray-900 px-8 py-4 rounded-xl text-lg font-bold hover:bg-gray-100 transition shadow-xl flex items-center justify-center">
+                        <a href="tel:010-3704-3648" class="relative pulse-ring pulse-ring-white bg-white text-gray-900 px-8 py-4 rounded-xl text-lg font-bold hover:bg-gray-100 hover:-translate-y-1 transition shadow-xl flex items-center justify-center">
                             <i class="fas fa-phone-volume mr-2 text-brand"></i> 바로 전화 상담
                         </a>
                     </div>
                 </div>
+                <div class="hero-in absolute bottom-5 left-0 right-0 flex justify-center text-white/70 text-xs z-10 pointer-events-none" style="--d:1.4s">
+                    <div class="flex flex-col items-center gap-1 tracking-widest"><span>SCROLL</span><i class="fas fa-chevron-down animate-bounce"></i></div>
+                </div>
             </section>
+
+            <!-- 흐르는 키워드 띠 -->
+            <div class="marquee bg-brand text-white py-3 text-sm md:text-base font-bold tracking-wide" aria-hidden="true">
+                <div class="marquee-track">
+                    <div class="marquee-group"><span>안산도배</span><span>✦</span><span>외주 없는 100% 직영 시공</span><span>✦</span><span>친환경 자재</span><span>✦</span><span>부분 도배</span><span>✦</span><span>실크 도배</span><span>✦</span><span>합지 도배</span><span>✦</span><span>새솔동 · 초지동 · 단원구 · 상록구</span><span>✦</span></div>
+                    <div class="marquee-group"><span>안산도배</span><span>✦</span><span>외주 없는 100% 직영 시공</span><span>✦</span><span>친환경 자재</span><span>✦</span><span>부분 도배</span><span>✦</span><span>실크 도배</span><span>✦</span><span>합지 도배</span><span>✦</span><span>새솔동 · 초지동 · 단원구 · 상록구</span><span>✦</span></div>
+                </div>
+            </div>
 
             <!-- 철학 & 인사말 섹션 -->
             <section id="about" class="py-24 bg-white relative">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div class="flex flex-col lg:flex-row gap-16 items-center">
-                        <div class="lg:w-1/2">
+                        <div class="lg:w-1/2 reveal reveal-left">
                             <div class="relative rounded-3xl overflow-hidden shadow-2xl">
                                 <img src="https://images.unsplash.com/photo-1581858726788-75bc0f6a952d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" alt="우리의 이야기" class="w-full h-[650px] object-cover">
                                 <div class="absolute inset-0 bg-black/10"></div>
@@ -182,7 +265,7 @@
                             </div>
                         </div>
 
-                        <div class="lg:w-1/2">
+                        <div class="lg:w-1/2 reveal reveal-right">
                             <span class="text-brand font-bold text-sm tracking-widest mb-2 block">CEO MESSAGE</span>
                             <h2 class="text-3xl md:text-4xl font-black text-gray-900 mb-8 leading-tight break-keep">
                                 "내 가족처럼,<br>정직하게 말씀드립니다"
@@ -207,7 +290,7 @@
             <!-- BEFORE & AFTER 섹션 -->
             <section class="py-24 bg-gray-50 border-t border-gray-100">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div class="text-center mb-16">
+                    <div class="text-center mb-16 reveal">
                         <h3 class="text-brand font-bold text-sm tracking-widest mb-2">BEFORE & AFTER</h3>
                         <h2 class="text-3xl md:text-4xl font-black text-gray-900 mb-4 break-keep">
                             도배 하나로 달라지는 공간
@@ -218,11 +301,11 @@
                     <div class="space-y-16">
                         <!-- 첫 번째 세트 -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="relative rounded-2xl overflow-hidden shadow-md">
+                            <div class="relative rounded-2xl overflow-hidden shadow-md reveal reveal-left">
                                 <span class="absolute top-4 left-4 bg-black/60 text-white px-3 py-1 text-sm font-bold rounded z-10 backdrop-blur-sm">시공 전 (Before)</span>
                                 <img src="before-1.jpg" onerror="this.src='https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80'" alt="시공 전 1" class="w-full h-64 md:h-80 object-cover bg-gray-300 transition hover:scale-105 duration-500">
                             </div>
-                            <div class="relative rounded-2xl overflow-hidden shadow-md">
+                            <div class="relative rounded-2xl overflow-hidden shadow-md reveal reveal-right">
                                 <span class="absolute top-4 left-4 bg-brand text-white px-3 py-1 text-sm font-bold rounded z-10 shadow">시공 후 (After)</span>
                                 <img src="after-1.jpg" onerror="this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80'" alt="시공 후 1" class="w-full h-64 md:h-80 object-cover bg-gray-300 transition hover:scale-105 duration-500">
                             </div>
@@ -230,11 +313,11 @@
 
                         <!-- 두 번째 세트 -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="relative rounded-2xl overflow-hidden shadow-md">
+                            <div class="relative rounded-2xl overflow-hidden shadow-md reveal reveal-left">
                                 <span class="absolute top-4 left-4 bg-black/60 text-white px-3 py-1 text-sm font-bold rounded z-10 backdrop-blur-sm">시공 전 (Before)</span>
                                 <img src="before-2.jpg" onerror="this.src='https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80'" alt="시공 전 2" class="w-full h-64 md:h-80 object-cover bg-gray-300 transition hover:scale-105 duration-500">
                             </div>
-                            <div class="relative rounded-2xl overflow-hidden shadow-md">
+                            <div class="relative rounded-2xl overflow-hidden shadow-md reveal reveal-right">
                                 <span class="absolute top-4 left-4 bg-brand text-white px-3 py-1 text-sm font-bold rounded z-10 shadow">시공 후 (After)</span>
                                 <img src="after-2.jpg" onerror="this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80'" alt="시공 후 2" class="w-full h-64 md:h-80 object-cover bg-gray-300 transition hover:scale-105 duration-500">
                             </div>
@@ -242,11 +325,11 @@
 
                         <!-- 세 번째 세트 -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="relative rounded-2xl overflow-hidden shadow-md">
+                            <div class="relative rounded-2xl overflow-hidden shadow-md reveal reveal-left">
                                 <span class="absolute top-4 left-4 bg-black/60 text-white px-3 py-1 text-sm font-bold rounded z-10 backdrop-blur-sm">시공 전 (Before)</span>
                                 <img src="before-3.jpg" onerror="this.src='https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80'" alt="시공 전 3" class="w-full h-64 md:h-80 object-cover bg-gray-300 transition hover:scale-105 duration-500">
                             </div>
-                            <div class="relative rounded-2xl overflow-hidden shadow-md">
+                            <div class="relative rounded-2xl overflow-hidden shadow-md reveal reveal-right">
                                 <span class="absolute top-4 left-4 bg-brand text-white px-3 py-1 text-sm font-bold rounded z-10 shadow">시공 후 (After)</span>
                                 <img src="after-3.jpg" onerror="this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80'" alt="시공 후 3" class="w-full h-64 md:h-80 object-cover bg-gray-300 transition hover:scale-105 duration-500">
                             </div>
@@ -258,7 +341,7 @@
             <!-- MATERIALS: 친환경 자재 섹션 -->
             <section class="py-24 bg-accentLight">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div class="mb-12 md:mb-16">
+                    <div class="mb-12 md:mb-16 reveal">
                         <span class="text-accent font-black text-sm tracking-widest mb-3 block">MATERIALS</span>
                         <h2 class="text-3xl md:text-5xl font-black text-gray-900 mb-6 leading-tight break-keep">
                             <span class="text-accent">전 제품 친환경 인증.</span><br>안심할 수 있는 자재만 사용합니다
@@ -268,7 +351,7 @@
                         </p>
                     </div>
 
-                    <div class="bg-accent rounded-2xl p-6 md:p-8 flex items-center shadow-lg transform hover:scale-[1.01] transition duration-300">
+                    <div class="btn-shine reveal reveal-zoom bg-accent rounded-2xl p-6 md:p-8 flex items-center shadow-lg transform hover:scale-[1.01] transition duration-300">
                         <h3 class="text-white text-2xl md:text-3xl font-bold tracking-tight">몸에 나쁜 건 현장에 들이지 않습니다.</h3>
                     </div>
                 </div>
@@ -277,7 +360,7 @@
             <!-- Zero Prep Process -->
             <section class="py-24 bg-white">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div class="text-center mb-16">
+                    <div class="text-center mb-16 reveal">
                         <h3 class="text-brand font-bold text-sm tracking-widest mb-2">HASSLE-FREE PROCESS</h3>
                         <h2 class="text-3xl md:text-4xl font-black text-gray-900 mb-4 break-keep">
                             도배 준비물은 없습니다.<br>주연이 다 알아서 합니다.
@@ -286,18 +369,18 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div class="bg-light p-8 rounded-2xl border border-gray-100 hover:shadow-lg transition">
-                            <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center text-brand text-2xl mb-6 shadow-sm"><i class="fas fa-couch"></i></div>
+                        <div class="group reveal bg-light p-8 rounded-2xl border border-gray-100 hover:shadow-xl hover:-translate-y-2 transition duration-300" style="--d:0.00s">
+                            <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center text-brand text-2xl mb-6 shadow-sm transition duration-300 group-hover:bg-brand group-hover:text-white group-hover:scale-110 group-hover:-rotate-6"><i class="fas fa-couch"></i></div>
                             <h4 class="text-xl font-bold text-gray-900 mb-3">꼼꼼한 보양 작업</h4>
                             <p class="text-gray-600 font-light break-keep">기존 집기 손상 방지를 위해 철저하게 보양합니다.</p>
                         </div>
-                        <div class="bg-light p-8 rounded-2xl border border-gray-100 hover:shadow-lg transition">
-                            <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center text-brand text-2xl mb-6 shadow-sm"><i class="fas fa-layer-group"></i></div>
+                        <div class="group reveal bg-light p-8 rounded-2xl border border-gray-100 hover:shadow-xl hover:-translate-y-2 transition duration-300" style="--d:0.15s">
+                            <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center text-brand text-2xl mb-6 shadow-sm transition duration-300 group-hover:bg-brand group-hover:text-white group-hover:scale-110 group-hover:-rotate-6"><i class="fas fa-layer-group"></i></div>
                             <h4 class="text-xl font-bold text-gray-900 mb-3">필요 시 초배지 작업</h4>
                             <p class="text-gray-600 font-light break-keep">초배 작업 필요 시 부직포 또는 아이텍스를 사용하여 띄움 시공을 진행합니다.</p>
                         </div>
-                        <div class="bg-light p-8 rounded-2xl border border-gray-100 hover:shadow-lg transition">
-                            <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center text-brand text-2xl mb-6 shadow-sm"><i class="fas fa-broom"></i></div>
+                        <div class="group reveal bg-light p-8 rounded-2xl border border-gray-100 hover:shadow-xl hover:-translate-y-2 transition duration-300" style="--d:0.30s">
+                            <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center text-brand text-2xl mb-6 shadow-sm transition duration-300 group-hover:bg-brand group-hover:text-white group-hover:scale-110 group-hover:-rotate-6"><i class="fas fa-broom"></i></div>
                             <h4 class="text-xl font-bold text-gray-900 mb-3">뒷정리 깔끔하게</h4>
                             <p class="text-gray-600 font-light break-keep">폐기물 수거 및 바닥 정리까지 확실하게 마무리합니다.</p>
                         </div>
@@ -308,7 +391,7 @@
             <!-- Recent Portfolio (Home Preview) -->
             <section class="py-24 bg-gray-50 border-t border-gray-200">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div class="flex flex-col md:flex-row justify-between items-end mb-12">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-12">
                         <div>
                             <h3 class="text-brand font-bold text-sm tracking-widest mb-2">RECENT PROJECTS</h3>
                             <h2 class="text-3xl md:text-4xl font-black text-gray-900">최근 시공 사례</h2>
@@ -327,7 +410,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     
                     <!-- CTA 1: 공식 블로그(외부링크) 바로가기 -->
-                    <a href="https://blog.naver.com/ccs3441" target="_blank" class="bg-accent rounded-3xl p-8 md:p-12 text-white relative overflow-hidden shadow-xl flex flex-col justify-center transform hover:scale-[1.02] transition block">
+                    <a href="https://blog.naver.com/ccs3441" target="_blank" class="reveal reveal-left bg-accent rounded-3xl p-8 md:p-12 text-white relative overflow-hidden shadow-xl flex flex-col justify-center transform hover:scale-[1.02] transition block">
                         <div class="relative z-10">
                             <span class="bg-white/20 px-3 py-1 rounded text-xs font-bold mb-4 inline-block">시공 사례</span>
                             <h3 class="text-2xl md:text-3xl font-black mb-3 break-keep">더 자세한 시공 사례를<br>확인하고 싶으세요?</h3>
@@ -336,11 +419,11 @@
                                 <i class="fas fa-book-open mr-2"></i> 공식 블로그 구경하기
                             </span>
                         </div>
-                        <i class="fas fa-images absolute -right-6 -bottom-6 text-[150px] text-white opacity-10 transform -rotate-12"></i>
+                        <i class="fas fa-images float-slow absolute -right-6 -bottom-6 text-[150px] text-white opacity-10"></i>
                     </a>
 
                     <!-- CTA 2: 전화 상담 -->
-                    <a href="tel:010-3704-3648" class="bg-brand rounded-3xl p-8 md:p-12 text-white relative overflow-hidden shadow-xl flex flex-col justify-center transform hover:scale-[1.02] transition block">
+                    <a href="tel:010-3704-3648" class="reveal reveal-right bg-brand rounded-3xl p-8 md:p-12 text-white relative overflow-hidden shadow-xl flex flex-col justify-center transform hover:scale-[1.02] transition block">
                         <div class="relative z-10">
                             <span class="bg-white/20 px-3 py-1 rounded text-xs font-bold mb-4 inline-block text-white">빠른 전화 상담</span>
                             <h3 class="text-2xl md:text-3xl font-black mb-3 break-keep">시공 일정부터<br>견적 조율까지</h3>
@@ -349,7 +432,7 @@
                                 <i class="fas fa-phone-alt mr-2"></i> 전화로 상담하기
                             </span>
                         </div>
-                        <i class="fas fa-phone-volume absolute -right-6 -bottom-6 text-[150px] text-white opacity-10 transform -rotate-12"></i>
+                        <i class="fas fa-phone-volume float-slow absolute -right-6 -bottom-6 text-[150px] text-white opacity-10"></i>
                     </a>
 
                 </div>
@@ -360,7 +443,7 @@
         <!-- ================= 2. PORTFOLIO LIST PAGE ================= -->
         <div id="page-portfolio" class="page bg-gray-50 min-h-screen py-12">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="text-center mb-16">
+                <div class="text-center mb-16 reveal">
                     <h2 class="text-3xl md:text-4xl font-black text-gray-900 mb-4">공식 블로그 시공 사례</h2>
                     <p class="text-gray-600 text-lg">주연토탈인테리어의 꼼꼼한 마감 실력을 확인해 보세요.</p>
                 </div>
@@ -380,11 +463,22 @@
                     <span id="detail-category" class="inline-block bg-gray-100 text-brand px-3 py-1 rounded text-sm font-bold mb-4">카테고리</span>
                     <h1 id="detail-title" class="text-3xl md:text-4xl font-black text-gray-900 mb-4 leading-tight">게시물 제목</h1>
                     <p id="detail-date" class="text-gray-500 text-sm"><i class="far fa-clock mr-1"></i> 작성일</p>
+                    <a href="https://blog.naver.com/ccs3441" target="_blank" rel="noopener" class="btn-shine mt-6 inline-flex items-center gap-2 bg-naver hover:bg-[#02b350] text-white px-5 py-3 rounded-full font-bold shadow-lg transition">
+                        <i class="fas fa-blog"></i> 네이버 블로그에서 더 자세히 보기 <i class="fas fa-arrow-up-right-from-square text-sm"></i>
+                    </a>
                 </div>
 
                 <div id="detail-content" class="blog-content text-gray-800 text-lg"></div>
                 
-                <div class="mt-16 text-center border-t pt-10">
+                <div class="mt-16 rounded-2xl bg-accentLight p-6 md:p-8 text-center">
+                    <p class="text-gray-700 font-bold mb-1">더 많은 사진과 상세한 시공 과정이 궁금하세요?</p>
+                    <p class="text-gray-500 text-sm mb-5">공식 블로그에서 현장별 자세한 기록을 확인하실 수 있습니다.</p>
+                    <a href="https://blog.naver.com/ccs3441" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-accent hover:bg-[#172f6e] text-white px-6 py-3 rounded-full font-bold shadow transition">
+                        <i class="fas fa-book-open"></i> 공식 블로그 바로가기
+                    </a>
+                </div>
+
+                <div class="mt-10 text-center border-t pt-10">
                     <p class="text-gray-500 mb-6">해당 시공 현장과 비슷하게 우리 집도 시공하고 싶다면?</p>
                     <a href="http://talk.naver.com/w40v97?frm=mnmb&frm=nmb_detail" target="_blank" class="inline-block bg-naver hover:bg-[#02b350] text-white px-8 py-4 rounded-full font-bold shadow-lg transition">
                         <i class="fas fa-comment-dots mr-2"></i> 톡톡으로 상담 예약하기
@@ -449,7 +543,7 @@
                                     <input type="file" id="multiImageInput" accept="image/*" multiple class="block w-full text-sm">
                                     <button type="button" id="insertMultiImageBtn" class="whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-bold transition">본문에 사진 넣기</button>
                                 </div>
-                                <p class="text-xs text-blue-600 mb-3">※ 사진을 1~3장 선택하고 버튼을 누르면 본문 칸에 세로가 긴 직사각형 모양으로 나란히 들어가며, 아래에 썸네일 선택 후보가 생성됩니다.<br>※ 아래 사진 카드를 마우스로 꾹 눌러 끌어서 놓으면 <strong>본문 사진 순서도 함께 바뀝니다.</strong> (그냥 클릭하면 썸네일로 선택)</p>
+                                <p class="text-xs text-blue-600 mb-3">※ 사진을 1~3장 선택하고 버튼을 누르면 본문 칸에 세로가 긴 직사각형 모양으로 나란히 들어가며, 아래에 썸네일 선택 후보가 생성됩니다.<br>※ 아래 사진 카드를 손가락(또는 마우스)으로 꾹 눌러 끌어서 놓으면 <strong>본문 사진 순서도 함께 바뀝니다.</strong> (그냥 클릭하면 썸네일로 선택)</p>
                                 
                                 <!-- 업로드된 사진들 중 썸네일을 고를 수 있는 영역 -->
                                 <div class="mt-4 pt-3 border-t border-blue-200">
@@ -477,7 +571,7 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-[#111111] text-gray-400 py-12 border-t-4 border-brand">
+    <footer class="bg-[#111111] text-gray-400 py-12 pb-28 md:pb-12 border-t-4 border-brand">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col md:flex-row justify-between items-start gap-8">
                 <div>
@@ -509,6 +603,33 @@
     <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
 
     <script>
+        // --- 0. 시각 효과: 스크롤 등장 / 진행 막대 / 헤더 그림자 ---
+        const revealObserver = ('IntersectionObserver' in window) ? new IntersectionObserver((entries) => {
+            entries.forEach(en => {
+                if (en.isIntersecting) { en.target.classList.add('in'); revealObserver.unobserve(en.target); }
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }) : null;
+
+        function observeReveals() {
+            document.querySelectorAll('.reveal:not(.in)').forEach(el => {
+                if (revealObserver) revealObserver.observe(el); else el.classList.add('in');
+            });
+        }
+
+        (function () {
+            const bar = document.getElementById('scroll-progress');
+            const header = document.querySelector('header');
+            function onScrollFx() {
+                const h = document.documentElement;
+                const max = h.scrollHeight - h.clientHeight;
+                bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+                header.classList.toggle('shadow-lg', h.scrollTop > 10);
+            }
+            window.addEventListener('scroll', onScrollFx, { passive: true });
+            window.addEventListener('resize', onScrollFx);
+            onScrollFx();
+        })();
+
         // --- 1. 데이터베이스 세팅 (서버 연동) ---
         const DEFAULT_POSTS = [
             {
@@ -663,6 +784,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
+            observeReveals();
             await loadPosts();
             handleUrlRoute();
         });
@@ -684,11 +806,14 @@
 
             if(pageId === 'home') renderHomePosts();
             if(pageId === 'portfolio') renderPortfolioPage();
+            observeReveals();
         }
 
-        function createCardHTML(post) {
+        const NAVER_BLOG_URL = 'https://blog.naver.com/ccs3441';
+
+        function createCardHTML(post, i = 0) {
             return `
-                <div class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow border border-gray-100 flex flex-col h-full group cursor-pointer" onclick="viewPost('${post.id}')">
+                <div class="reveal lift bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 flex flex-col h-full group cursor-pointer" style="--d:${(i % 3) * 0.12}s" onclick="viewPost('${post.id}')">
                     <div class="relative h-60 overflow-hidden bg-gray-100">
                         <img src="${post.image}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute top-4 left-4 bg-brand text-white px-3 py-1 text-xs font-bold rounded shadow-sm">
@@ -698,8 +823,11 @@
                     <div class="p-6 flex flex-col flex-grow">
                         <h3 class="text-xl font-bold text-gray-900 mb-3 group-hover:text-brand transition line-clamp-2">${post.title}</h3>
                         <p class="text-gray-500 text-sm mb-6 leading-relaxed flex-grow line-clamp-3">${post.summary}</p>
-                        <div class="pt-4 border-t border-gray-100 flex justify-between items-center text-sm font-bold text-gray-700 group-hover:text-brand transition">
-                            블로그에서 자세히 보기 <i class="fas fa-arrow-right"></i>
+                        <div class="pt-4 border-t border-gray-100 flex justify-between items-center text-sm font-bold">
+                            <span class="text-gray-700 group-hover:text-brand transition">글 보기 <i class="fas fa-arrow-right ml-1"></i></span>
+                            <a href="${NAVER_BLOG_URL}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 bg-naver/10 text-naver hover:bg-naver hover:text-white px-3 py-1.5 rounded-full transition">
+                                <i class="fas fa-blog"></i> 네이버 블로그 <i class="fas fa-arrow-up-right-from-square text-xs"></i>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -709,17 +837,19 @@
         function renderHomePosts() {
             const grid = document.getElementById('home-portfolio-grid');
             grid.innerHTML = '';
-            mockPosts.sort((a, b) => b.date - a.date).slice(0, 3).forEach(post => {
-                grid.innerHTML += createCardHTML(post);
+            mockPosts.sort((a, b) => b.date - a.date).slice(0, 3).forEach((post, i) => {
+                grid.innerHTML += createCardHTML(post, i);
             });
+            observeReveals();
         }
 
         function renderPortfolioPage() {
             const grid = document.getElementById('portfolio-grid');
             grid.innerHTML = '';
-            mockPosts.sort((a, b) => b.date - a.date).forEach(post => {
-                grid.innerHTML += createCardHTML(post);
+            mockPosts.sort((a, b) => b.date - a.date).forEach((post, i) => {
+                grid.innerHTML += createCardHTML(post, i);
             });
+            observeReveals();
         }
 
         function viewPost(postId, isHistoryBack = false) {
